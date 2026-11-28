@@ -83,6 +83,30 @@ test("save a POST, send an actual CORS request, inspect response and replay hist
   await page.goto("/dashboard/history");
   await expect(page.locator("tbody tr")).toHaveCount(2);
 });
+test("oversized formatted JSON leaves the original request body intact", async ({
+  page,
+}) => {
+  const original = JSON.stringify(Array(40000).fill(1));
+  await page.goto("/dashboard/workspace");
+  await page.getByRole("tab", { name: "Body", exact: true }).click();
+  const body = page.getByRole("textbox", { name: "Request body", exact: true });
+  await body.fill(original);
+  await page.getByRole("button", { name: "Format JSON", exact: true }).click();
+  await expect(
+    page.getByText("Formatted JSON exceeds the request body limit.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(body).toHaveValue(original);
+  await page.getByRole("button", { name: "Save request", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Saved", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Body", exact: true }).click();
+  await expect(body).toHaveValue(original);
+});
+
 test("collections and environments persist, variables resolve, and failures are actionable", async ({
   page,
 }) => {

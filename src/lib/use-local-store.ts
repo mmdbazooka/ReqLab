@@ -36,16 +36,19 @@ export function useLocalStore<T>(key: string, initial: T, schema: ZodType<T>) {
       const valid = schema.safeParse(next);
       if (!valid.success) {
         setError("invalid");
-        return;
+        return false;
       }
+      let persisted = false;
       try {
         localStorage.setItem(key, JSON.stringify(valid.data));
         setError("");
+        persisted = true;
       } catch {
         setError("storage");
       }
       current.current = valid.data;
       setData(valid.data);
+      return persisted;
     },
     [key, schema],
   );
