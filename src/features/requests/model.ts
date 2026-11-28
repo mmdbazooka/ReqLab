@@ -1,4 +1,5 @@
 import { z } from "zod";
+export const REQUEST_BODY_LIMIT = 200000;
 export const methods = [
   "GET",
   "POST",
@@ -20,7 +21,7 @@ export const requestSchema = z.object({
   method: z.enum(methods),
   url: z.string().max(10000),
   headers: z.array(pairSchema).max(100),
-  body: z.string().max(200000),
+  body: z.string().max(REQUEST_BODY_LIMIT),
   collectionId: z.string().nullable(),
   updatedAt: z.iso.datetime(),
 });

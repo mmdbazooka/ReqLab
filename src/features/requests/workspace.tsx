@@ -7,6 +7,7 @@ import {
   emptyRequest,
   methods,
   prepareRequest,
+  REQUEST_BODY_LIMIT,
   type ApiRequest,
   type ApiResponse,
 } from "./model";
@@ -81,7 +82,7 @@ function WorkspaceEditor({
       name: draft.name.trim() || t("Untitled request", "درخواست بدون عنوان"),
       updatedAt: new Date().toISOString(),
     };
-    update((s) => ({
+    const persisted = update((s) => ({
       ...s,
       draft: request,
       draftSource: source,
@@ -90,7 +91,7 @@ function WorkspaceEditor({
         : [request, ...s.requests],
     }));
     setDraft(request);
-    setSaved(true);
+    setSaved(persisted);
   };
   const send = async () => {
     if (busy || abortRef.current) return;
@@ -157,7 +158,17 @@ function WorkspaceEditor({
   };
   const formatBody = () => {
     try {
-      patch({ body: JSON.stringify(JSON.parse(draft.body), null, 2) });
+      const body = JSON.stringify(JSON.parse(draft.body), null, 2);
+      if (body.length > REQUEST_BODY_LIMIT) {
+        setError(
+          t(
+            "Formatted JSON exceeds the request body limit. The original body was kept.",
+            "JSON قالب‌بندی‌شده از حد مجاز بدنهٔ درخواست بیشتر است. بدنهٔ اصلی حفظ شد.",
+          ),
+        );
+        return;
+      }
+      patch({ body });
       setError("");
     } catch {
       setError(
@@ -344,7 +355,7 @@ function WorkspaceEditor({
                 className="request-body"
                 aria-label={t("Request body", "بدنه درخواست")}
                 value={draft.body}
-                maxLength={200000}
+                maxLength={REQUEST_BODY_LIMIT}
                 onChange={(e) => patch({ body: e.target.value })}
                 placeholder={'{\n  "hello": "world"\n}'}
               />
